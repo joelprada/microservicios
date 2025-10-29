@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Widget Cotizaciones</title>
+    <style>
+        /* Estilos del Widget: quitamos márgenes para que encaje bien en el iframe */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 15px;
+            background-color: transparent; /* Fondo transparente */
+            overflow: hidden; /* Evita barras de scroll en el iframe */
+        }
+        h3 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 5px;
+            font-size: 1.2em;
+        }
+        .moneda {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .moneda span:first-child {
+            font-weight: bold;
+            color: #555;
+        }
+        .precio {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #27ae60; /* Verde LumApps */
+        }
+        .loading {
+            font-style: italic;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="widget-cotizaciones">
+        <h3>💰 Oro & Bitcoin Live</h3>
+        <div id="datos-api">
+            <p class="loading">Cargando datos...</p>
+        </div>
+    </div>
+
+    <script>
+        async function obtenerPrecios() {
+            const contenedorDatos = document.getElementById("datos-api");
+            contenedorDatos.innerHTML = '<p class="loading">Actualizando...</p>';
+            
+            // Usamos CoinGecko para BTC y PAX Gold (PAXG) como proxy para Oro (1 oz)
+            const apiUrl = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,pax-gold&vs_currencies=usd";
+
+            try {
+                const respuesta = await fetch(apiUrl);
+                if (!respuesta.ok) throw new Error("Error de red");
+                const data = await respuesta.json();
+                
+                // Formateo a moneda USD
+                const btcFormateado = data.bitcoin.usd.toLocaleString('es-ES', { style: 'currency', currency: 'USD' });
+                const oroFormateado = data['pax-gold'].usd.toLocaleString('es-ES', { style: 'currency', currency: 'USD' });
+
+                contenedorDatos.innerHTML = `
+                    <div class="moneda">
+                        <span>Bitcoin (BTC)</span>
+                        <span class="precio">${btcFormateado}</span>
+                    </div>
+                    <div class="moneda">
+                        <span>Oro (PAXG 1oz)</span>
+                        <span class="precio">${oroFormateado}</span>
+                    </div>
+                    <small>Datos en tiempo real.</small>
+                `;
+            } catch (error) {
+                console.error("Error al obtener las cotizaciones:", error);
+                contenedorDatos.innerHTML = '<p class="loading" style="color: red;">No disponible.</p>';
+            }
+        }
+        
+        // Ejecutar al cargar la página y luego actualizar cada 5 minutos (300000 ms)
+        document.addEventListener("DOMContentLoaded", obtenerPrecios);
+        setInterval(obtenerPrecios, 300000);
+    </script>
+</body>
+</html>
